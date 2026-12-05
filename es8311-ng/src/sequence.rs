@@ -45,7 +45,9 @@ pub(crate) const DAC_MUTED: DacControl = DacControl::new()
 const NO_LOOPBACK: u8 = GpioControl::new().with_i2c_wl(true).into_bits();
 
 /// Analog circuits, references and DAC powered down (the register defaults).
+/// The `SYSTEM_0D` value with all analog blocks powered down.
 const ANALOG_DOWN: u8 = SystemPower::new().into_bits();
+/// The `SYSTEM_12` value with the DAC powered down.
 const DAC_DOWN: u8 = DacPower::new().into_bits();
 
 /// Takes the chip out of reset with the clocks, the serial port and the output driver

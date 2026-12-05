@@ -11,16 +11,21 @@ struct Delay(u64);
 
 impl embedded_hal::delay::DelayNs for Delay {
     fn delay_ns(&mut self, ns: u32) {
-        self.0 += u64::from(ns);
+        self.0 = self.0.saturating_add(u64::from(ns));
     }
 }
 
 impl embedded_hal_async::delay::DelayNs for Delay {
     async fn delay_ns(&mut self, ns: u32) {
-        self.0 += u64::from(ns);
+        self.0 = self.0.saturating_add(u64::from(ns));
     }
 }
 
+/// Returns a driver whose chip is brought up at 48 kHz.
+#[expect(
+    clippy::unwrap_used,
+    reason = "a failed bring-up fails the test that calls the helper"
+)]
 fn init(model: &RefCell<Es8311Model>) -> Es8311<FakeI2c<'_>> {
     let mut codec = Es8311::new(FakeI2c::new(model));
     codec
@@ -60,7 +65,9 @@ fn init_is_silent() {
 
 /// Fails the test if the DAC output is enabled after any bus transfer.
 struct SilentBus<'a> {
+    /// The bus to the model.
     bus: FakeI2c<'a>,
+    /// The model, which the bus checks after every transfer.
     model: &'a RefCell<Es8311Model>,
 }
 
@@ -75,7 +82,11 @@ impl embedded_hal::i2c::I2c for SilentBus<'_> {
         operations: &mut [embedded_hal::i2c::Operation<'_>],
     ) -> Result<(), Self::Error> {
         self.bus.transaction(address, operations)?;
-        assert!(!self.model.borrow().dac_output_enabled());
+        if self.model.borrow().dac_output_enabled() {
+            // The caller unwraps the result, which fails the test.
+            return Err(embedded_hal::i2c::ErrorKind::Other);
+        }
+
         Ok(())
     }
 }
@@ -152,6 +163,18 @@ fn unsupported_clock_fails_before_bus_access() {
         Err(Error::UnsupportedClock)
     );
     assert_eq!(model.borrow().register(Reg::GPIO_44), 0x00);
+}
+
+#[test]
+fn saturated_mclk_is_unsupported() {
+    let model = RefCell::new(Es8311Model::new());
+    let mut codec = Es8311::new(FakeI2c::new(&model));
+    let config = Config::new(u32::MAX);
+    assert_eq!(config.mclk_hz, u32::MAX);
+    assert_eq!(
+        codec.init(&mut Delay::default(), &config),
+        Err(Error::UnsupportedClock)
+    );
 }
 
 #[test]

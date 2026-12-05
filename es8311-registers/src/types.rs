@@ -18,11 +18,17 @@ pub enum SerialFormat {
 
 impl SerialFormat {
     /// Converts the value into its register representation.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn into_bits(self) -> u8 {
         self as u8
     }
 
     /// Converts the two lowest bits of a register value into a format.
+    #[must_use]
     pub const fn from_bits(value: u8) -> Self {
         match value & 0b11 {
             0b00 => Self::I2s,
@@ -59,11 +65,17 @@ pub enum WordLength {
 
 impl WordLength {
     /// Converts the value into its register representation.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn into_bits(self) -> u8 {
         self as u8
     }
 
     /// Converts the three lowest bits of a register value into a word length.
+    #[must_use]
     pub const fn from_bits(value: u8) -> Self {
         match value & 0b111 {
             0 => Self::Bits24,
@@ -95,11 +107,17 @@ pub enum PreMultiplier {
 
 impl PreMultiplier {
     /// Converts the value into its register representation.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn into_bits(self) -> u8 {
         self as u8
     }
 
     /// Converts the two lowest bits of a register value into a multiplier.
+    #[must_use]
     pub const fn from_bits(value: u8) -> Self {
         match value & 0b11 {
             0 => Self::X1,
@@ -110,8 +128,14 @@ impl PreMultiplier {
     }
 
     /// The multiplication factor.
+    #[must_use]
     pub const fn factor(self) -> u32 {
-        1 << self as u32
+        match self {
+            Self::X1 => 1,
+            Self::X2 => 2,
+            Self::X4 => 4,
+            Self::X8 => 8,
+        }
     }
 }
 
@@ -132,11 +156,17 @@ pub enum VmidSelect {
 
 impl VmidSelect {
     /// Converts the value into its register representation.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn into_bits(self) -> u8 {
         self as u8
     }
 
     /// Converts the two lowest bits of a register value into a VMID mode.
+    #[must_use]
     pub const fn from_bits(value: u8) -> Self {
         match value & 0b11 {
             0 => Self::PowerDown,
@@ -176,11 +206,17 @@ pub enum AdcDataSelect {
 
 impl AdcDataSelect {
     /// Converts the value into its register representation.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn into_bits(self) -> u8 {
         self as u8
     }
 
     /// Converts the three lowest bits of a register value into a selection.
+    #[must_use]
     pub const fn from_bits(value: u8) -> Self {
         match value & 0b111 {
             0 => Self::AdcAdc,

@@ -1,6 +1,6 @@
 # ES8311 Wokwi custom chip
 
-Wraps the [`es8311-sim`](../../es8311-sim) behavioral model into a
+Wraps the [`es8311-sim`](https://github.com/sunsided/es8311/tree/main/es8311-sim) behavioral model into a
 [Wokwi custom chip](https://docs.wokwi.com/chips-api/getting-started).
 
 ```sh

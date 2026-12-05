@@ -5,6 +5,15 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- [**breaking**] The re-exported `registers` module follows `es8311-registers`, which now
+  builds on `hardware-registers` 0.5 (see its changelog).
+- `Config::new` derives `MCLK` with a saturating multiplication, so a sample rate above
+  16.7 MHz no longer overflows.
+- The constructors and builders of `Es8311` and `Config` are `#[must_use]`. The fallible
+  methods document their errors.
+
 ## [0.1.1] - 2026-11-15
 
 [0.1.1]: https://github.com/sunsided/es8311/releases/tag/v0.1.1

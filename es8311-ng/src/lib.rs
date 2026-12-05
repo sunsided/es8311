@@ -30,7 +30,6 @@
 //! [`embedded-hal-async`]: https://crates.io/crates/embedded-hal-async
 //! [`es8311-registers`]: https://crates.io/crates/es8311-registers
 
-#![deny(missing_docs)]
 #![no_std]
 #![forbid(unsafe_code)]
 // Enables the `doc_cfg` feature when the `docsrs` configuration attribute is defined.
@@ -41,6 +40,8 @@
 pub mod asynch;
 mod clock;
 mod sequence;
+#[cfg(kani)]
+mod verification;
 
 pub use es8311_registers as registers;
 pub use es8311_registers::{
@@ -84,9 +85,14 @@ pub struct Config {
 
 impl Config {
     /// I²S with 16-bit words at the specified sample rate and MCLK = 256 × fs.
+    ///
+    /// `MCLK` saturates at `u32::MAX` for rates above 16 777 215 Hz. No clock table entry
+    /// has that frequency, so [`Es8311::init`] rejects such a configuration with
+    /// [`Error::UnsupportedClock`].
+    #[must_use]
     pub const fn new(sample_rate_hz: u32) -> Self {
         Self {
-            mclk_hz: sample_rate_hz * 256,
+            mclk_hz: sample_rate_hz.saturating_mul(256),
             sample_rate_hz,
             format: SerialFormat::I2s,
             word_length: WordLength::Bits16,
@@ -94,16 +100,19 @@ impl Config {
     }
 
     /// Sets the frequency on the `MCLK` pin, in Hz.
+    #[must_use]
     pub const fn with_mclk(self, mclk_hz: u32) -> Self {
         Self { mclk_hz, ..self }
     }
 
     /// Sets the serial data format.
+    #[must_use]
     pub const fn with_format(self, format: SerialFormat) -> Self {
         Self { format, ..self }
     }
 
     /// Sets the serial data word length.
+    #[must_use]
     pub const fn with_word_length(self, word_length: WordLength) -> Self {
         Self {
             word_length,
@@ -132,8 +141,11 @@ fn coefficients<E>(config: &Config) -> Result<&'static clock::ClockCoefficients,
 /// ES8311 driver.
 #[derive(Debug)]
 pub struct Es8311<I2C> {
+    /// The I²C bus.
     i2c: I2C,
+    /// The 7-bit address of the chip.
     address: u8,
+    /// The highest value that `set_volume` writes.
     max_volume: u8,
 }
 
@@ -142,11 +154,13 @@ where
     I2C: I2c,
 {
     /// Creates a driver for a chip at [`DEFAULT_DEVICE_ADDRESS`]. Performs no bus access.
+    #[must_use]
     pub fn new(i2c: I2C) -> Self {
         Self::with_address(i2c, DEFAULT_DEVICE_ADDRESS)
     }
 
     /// Creates a driver for a chip at the specified 7-bit address. Performs no bus access.
+    #[must_use]
     pub fn with_address(i2c: I2C, address: u8) -> Self {
         Self {
             i2c,
@@ -156,11 +170,16 @@ where
     }
 
     /// Consumes the driver and returns the I²C bus.
+    #[must_use]
     pub fn release(self) -> I2C {
         self.i2c
     }
 
     /// Reads the chip ID from `0xFD` and `0xFE`.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn chip_id(&mut self) -> Result<u16, I2C::Error> {
         let high = self.read_register::<ChipId1>()?.value();
         let low = self.read_register::<ChipId2>()?.value();
@@ -168,11 +187,19 @@ where
     }
 
     /// Reads the chip version from `0xFF`.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn chip_version(&mut self) -> Result<u8, I2C::Error> {
         Ok(self.read_register::<ChipVersion>()?.value())
     }
 
     /// Checks whether the chip ID matches [`ES8311_CHIP_ID`].
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn identify(&mut self) -> Result<bool, I2C::Error> {
         Ok(self.chip_id()? == ES8311_CHIP_ID)
     }
@@ -186,6 +213,11 @@ where
     ///
     /// Fails with [`Error::UnsupportedClock`] before any bus access if the clock
     /// configuration is not supported. Call again to leave [`standby`](Self::standby).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::I2c`] if a transfer fails, [`Error::UnknownChip`] if the chip ID does not
+    /// match, and [`Error::UnsupportedClock`] if no clock coefficients exist for the configuration.
     pub fn init<D: DelayNs>(
         &mut self,
         delay: &mut D,
@@ -205,17 +237,29 @@ where
     }
 
     /// Powers up the analog circuits and the DAC. The mute state is unchanged.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn dac_power_up(&mut self) -> Result<(), I2C::Error> {
         self.write_all(&sequence::DAC_POWER_UP)
     }
 
     /// Mutes the DAC, then powers down the DAC and the analog circuits.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn dac_power_down(&mut self) -> Result<(), I2C::Error> {
         self.set_mute(true)?;
         self.write_all(&sequence::DAC_POWER_DOWN)
     }
 
     /// Mutes or unmutes the DAC.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn set_mute(&mut self, mute: bool) -> Result<(), I2C::Error> {
         self.modify_register(|r: DacControl| r.with_dac_dsmmute(mute).with_dac_demmute(mute))
     }
@@ -228,6 +272,10 @@ where
     /// Sets the highest value [`set_volume`](Self::set_volume) writes.
     ///
     /// Lowers the current volume to the new limit if it is above it.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn set_max_volume(&mut self, max: u8) -> Result<(), I2C::Error> {
         self.max_volume = max;
 
@@ -241,11 +289,19 @@ where
     /// Sets the DAC volume, clamped to [`max_volume`](Self::max_volume).
     ///
     /// `0x00` is -95.5 dB, [`DAC_VOLUME_0DB`] is 0 dB and each step is 0.5 dB.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn set_volume(&mut self, volume: u8) -> Result<(), I2C::Error> {
         self.write_register(DacVolume::new().with_value(volume.min(self.max_volume)))
     }
 
     /// Reads the DAC volume.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn volume(&mut self) -> Result<u8, I2C::Error> {
         Ok(self.read_register::<DacVolume>()?.value())
     }
@@ -253,12 +309,20 @@ where
     /// Mutes the DAC and enters low-power standby: powers down all analog blocks, stops
     /// the clocks and holds the digital blocks in reset. Call [`init`](Self::init) to
     /// leave standby.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn standby(&mut self) -> Result<(), I2C::Error> {
         self.set_mute(true)?;
         self.write_all(&sequence::STANDBY)
     }
 
     /// Reads a single register.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn read_register<R>(&mut self) -> Result<R, I2C::Error>
     where
         R: ReadableRegister,
@@ -270,6 +334,10 @@ where
     }
 
     /// Writes a single register.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn write_register<R>(&mut self, register: R) -> Result<(), I2C::Error>
     where
         R: WritableRegister,
@@ -279,6 +347,10 @@ where
     }
 
     /// Reads, modifies and writes back a single register.
+    ///
+    /// # Errors
+    ///
+    /// Returns the bus error if a transfer fails.
     pub fn modify_register<R, F>(&mut self, f: F) -> Result<(), I2C::Error>
     where
         R: ReadableRegister + WritableRegister,
@@ -288,6 +360,7 @@ where
         self.write_register(f(register))
     }
 
+    /// Writes every register of a sequence, in order.
     fn write_all(&mut self, writes: &[Write]) -> Result<(), I2C::Error> {
         for &(reg, value) in writes {
             self.i2c.write(self.address, &[reg.addr(), value])?;
@@ -296,3 +369,8 @@ where
         Ok(())
     }
 }
+
+/// Doctests for the code examples in README.md (not part of the API).
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+mod readme_doctests {}
