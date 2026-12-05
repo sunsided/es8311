@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "es8311-ng"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "defmt",
  "embassy-futures",
@@ -129,7 +129,7 @@ dependencies = [
 
 [[package]]
 name = "es8311-registers"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "bitfield-struct",
  "defmt",
@@ -138,7 +138,7 @@ dependencies = [
 
 [[package]]
 name = "es8311-sim"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "embassy-futures",
  "es8311-registers",
