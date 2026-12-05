@@ -35,7 +35,6 @@
 
 #![no_std]
 #![forbid(unsafe_code)]
-#![deny(missing_docs)]
 
 mod bus;
 
@@ -49,8 +48,11 @@ use es8311_registers::{
 /// A behavioral model of the ES8311.
 #[derive(Debug, Clone)]
 pub struct Es8311Model {
+    /// The 7-bit I²C address.
     address: u8,
+    /// The register file, one byte for each possible register address.
     regs: [u8; 256],
+    /// The register that the next read or write transfers.
     pointer: u8,
     /// `true` until the first byte of a write transaction set the register pointer.
     expect_pointer: bool,
@@ -65,6 +67,7 @@ impl Default for Es8311Model {
 impl Es8311Model {
     /// Creates a model with `CE` low, listening on [`DEFAULT_DEVICE_ADDRESS`], after
     /// power-on reset.
+    #[must_use]
     pub fn new() -> Self {
         Self::with_ce(false)
     }
@@ -72,6 +75,7 @@ impl Es8311Model {
     /// Creates a model with the specified `CE` pin level, after power-on reset.
     ///
     /// `CE` high selects [`ALTERNATE_DEVICE_ADDRESS`].
+    #[must_use]
     pub fn with_ce(ce_high: bool) -> Self {
         let address = if ce_high {
             ALTERNATE_DEVICE_ADDRESS
@@ -90,12 +94,30 @@ impl Es8311Model {
         model
     }
 
+    /// Returns the byte at a register address.
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "the register file has 256 bytes and the index comes from a u8"
+    )]
+    fn read_at(&self, address: u8) -> u8 {
+        self.regs[usize::from(address)]
+    }
+
+    /// Stores a byte at a register address.
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "the register file has 256 bytes and the index comes from a u8"
+    )]
+    fn write_at(&mut self, address: u8, value: u8) {
+        self.regs[usize::from(address)] = value;
+    }
+
     /// Restores all registers to their power-on defaults, as when `DVDD` comes up.
     pub fn power_on_reset(&mut self) {
         self.regs = [0; 256];
 
         for reg in Reg::ALL {
-            self.regs[usize::from(reg.addr())] = reg.default_value();
+            self.write_at(reg.addr(), reg.default_value());
         }
 
         self.pointer = 0;
@@ -103,16 +125,19 @@ impl Es8311Model {
     }
 
     /// The 7-bit I²C address of the model.
+    #[must_use]
     pub fn address(&self) -> u8 {
         self.address
     }
 
     /// Reads a register directly, bypassing the bus.
+    #[must_use]
     pub fn register(&self, reg: Reg) -> u8 {
-        self.regs[usize::from(reg.addr())]
+        self.read_at(reg.addr())
     }
 
     /// Whether the DAC output is enabled; see the crate-level assumptions.
+    #[must_use]
     pub fn dac_output_enabled(&self) -> bool {
         let reset = Reset::from(self.register(Reg::RESET));
         let clocks = ClockSwitch::from(self.register(Reg::CLK_MANAGER_01));
@@ -133,6 +158,7 @@ impl Es8311Model {
     }
 
     /// Whether the ADC feeds the DAC, or the DAC data is sent on `ASDOUT`.
+    #[must_use]
     pub fn loopback_enabled(&self) -> bool {
         let routing = GpioControl::from(self.register(Reg::GPIO_44));
 
@@ -169,7 +195,7 @@ impl Es8311Model {
         self.pointer = self.pointer.wrapping_add(1);
 
         if Reg::from_addr(addr).is_some_and(|reg| !reg.is_read_only()) {
-            self.regs[usize::from(addr)] = byte;
+            self.write_at(addr, byte);
         }
 
         true
@@ -177,7 +203,7 @@ impl Es8311Model {
 
     /// Reads the byte at the register address within a read transfer and advances it.
     pub fn i2c_read(&mut self) -> u8 {
-        let value = self.regs[usize::from(self.pointer)];
+        let value = self.read_at(self.pointer);
         self.pointer = self.pointer.wrapping_add(1);
         value
     }

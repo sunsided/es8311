@@ -26,6 +26,7 @@ pub(crate) struct ClockCoefficients {
     pub dac_osr: u8,
 }
 
+/// Builds the coefficients of one table row.
 const fn c(
     mclk_hz: u32,
     sample_rate_hz: u32,
@@ -129,8 +130,16 @@ mod tests {
 
     /// The internal DAC clock divided by `LRCK`.
     fn dac_ratio(c: &ClockCoefficients) -> u32 {
-        let dig_mclk = c.mclk_hz / (u32::from(c.div_pre) + 1) * c.mult_pre.factor();
-        dig_mclk / (u32::from(c.div_clk) + 1) / c.sample_rate_hz
+        let dig_mclk = c
+            .mclk_hz
+            .checked_div(u32::from(c.div_pre).saturating_add(1))
+            .unwrap()
+            .saturating_mul(c.mult_pre.factor());
+        dig_mclk
+            .checked_div(u32::from(c.div_clk).saturating_add(1))
+            .unwrap()
+            .checked_div(c.sample_rate_hz)
+            .unwrap()
     }
 
     #[test]
@@ -169,15 +178,16 @@ mod tests {
     /// that are also in this table: `(MCLK, LRCK, reg 0x02, reg 0x05, reg 0x04)`.
     #[test]
     fn matches_user_guide_table() {
-        for (mclk, rate, reg02, reg05, reg04) in [
+        let rows: [(u32, u32, u8, u8, u8); 4] = [
             (12_288_000, 32_000, 0x48, 0x00, 0x10),
             (12_288_000, 48_000, 0x00, 0x00, 0x10),
             (18_432_000, 48_000, 0x48, 0x00, 0x10),
             (11_289_600, 44_100, 0x00, 0x00, 0x10),
-        ] {
+        ];
+        for (mclk, rate, reg02, reg05, reg04) in rows {
             let c = lookup(mclk, rate).unwrap();
-            assert_eq!(c.div_pre << 5 | c.mult_pre.into_bits() << 3, reg02);
-            assert_eq!(c.div_clk << 4 | c.div_clk, reg05);
+            assert_eq!(c.div_pre << 5_u32 | c.mult_pre.into_bits() << 3_u32, reg02);
+            assert_eq!(c.div_clk << 4_u32 | c.div_clk, reg05);
             assert_eq!(c.dac_osr, reg04);
         }
     }

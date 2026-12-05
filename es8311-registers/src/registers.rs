@@ -9,7 +9,10 @@ use crate::types::{AdcDataSelect, PreMultiplier, SerialFormat, VmidSelect, WordL
 use bitfield_struct::bitfield;
 
 /// Register addresses.
-#[allow(non_camel_case_types)]
+#[expect(
+    non_camel_case_types,
+    reason = "the variants carry the register names of the datasheet"
+)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[repr(u8)]
@@ -163,17 +166,95 @@ pub enum RegisterAddress {
 }
 
 impl RegisterAddress {
+    /// The registers `0x00` to `0x45`, in address order. The chip ID registers follow at
+    /// `0xFD`.
+    const LOW: [Self; 70] = [
+        Self::RESET,
+        Self::CLK_MANAGER_01,
+        Self::CLK_MANAGER_02,
+        Self::CLK_MANAGER_03,
+        Self::CLK_MANAGER_04,
+        Self::CLK_MANAGER_05,
+        Self::CLK_MANAGER_06,
+        Self::CLK_MANAGER_07,
+        Self::CLK_MANAGER_08,
+        Self::SDP_IN,
+        Self::SDP_OUT,
+        Self::SYSTEM_0B,
+        Self::SYSTEM_0C,
+        Self::SYSTEM_0D,
+        Self::SYSTEM_0E,
+        Self::SYSTEM_0F,
+        Self::SYSTEM_10,
+        Self::SYSTEM_11,
+        Self::SYSTEM_12,
+        Self::SYSTEM_13,
+        Self::SYSTEM_14,
+        Self::ADC_15,
+        Self::ADC_16,
+        Self::ADC_17,
+        Self::ADC_18,
+        Self::ADC_19,
+        Self::ADC_1A,
+        Self::ADC_1B,
+        Self::ADC_1C,
+        Self::ADC_EQ_1D,
+        Self::ADC_EQ_1E,
+        Self::ADC_EQ_1F,
+        Self::ADC_EQ_20,
+        Self::ADC_EQ_21,
+        Self::ADC_EQ_22,
+        Self::ADC_EQ_23,
+        Self::ADC_EQ_24,
+        Self::ADC_EQ_25,
+        Self::ADC_EQ_26,
+        Self::ADC_EQ_27,
+        Self::ADC_EQ_28,
+        Self::ADC_EQ_29,
+        Self::ADC_EQ_2A,
+        Self::ADC_EQ_2B,
+        Self::ADC_EQ_2C,
+        Self::ADC_EQ_2D,
+        Self::ADC_EQ_2E,
+        Self::ADC_EQ_2F,
+        Self::ADC_EQ_30,
+        Self::DAC_31,
+        Self::DAC_32,
+        Self::DAC_33,
+        Self::DAC_34,
+        Self::DAC_35,
+        Self::DAC_36,
+        Self::DAC_37,
+        Self::DAC_EQ_38,
+        Self::DAC_EQ_39,
+        Self::DAC_EQ_3A,
+        Self::DAC_EQ_3B,
+        Self::DAC_EQ_3C,
+        Self::DAC_EQ_3D,
+        Self::DAC_EQ_3E,
+        Self::DAC_EQ_3F,
+        Self::DAC_EQ_40,
+        Self::DAC_EQ_41,
+        Self::DAC_EQ_42,
+        Self::DAC_EQ_43,
+        Self::GPIO_44,
+        Self::GP_45,
+    ];
+
     /// Every register in this map, in address order.
     pub const ALL: [Self; 73] = {
         let mut all = [Self::RESET; 73];
-        let mut i = 0;
+        let mut index = 0;
 
-        while i < 70 {
-            all[i] = match Self::from_addr(i as u8) {
-                Some(reg) => reg,
-                None => panic!("gap in the register map"),
-            };
-            i += 1;
+        while index < Self::LOW.len() {
+            #[expect(
+                clippy::indexing_slicing,
+                reason = "the loop bound is the length of LOW, which ALL is longer than"
+            )]
+            {
+                all[index] = Self::LOW[index];
+            }
+            index += 1;
         }
 
         all[70] = Self::CHIP_ID1;
@@ -183,124 +264,59 @@ impl RegisterAddress {
     };
 
     /// Returns the address of a register.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn addr(&self) -> u8 {
         *self as u8
     }
 
     /// Returns the register at an address, if it is part of this map.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        clippy::indexing_slicing,
+        reason = "the arm bounds addr to 0x00..=0x45, inside the 70 entries of LOW; u8 to usize is lossless and From is not const"
+    )]
     pub const fn from_addr(addr: u8) -> Option<Self> {
-        use RegisterAddress::*;
-
-        const LOW: [RegisterAddress; 70] = [
-            RESET,
-            CLK_MANAGER_01,
-            CLK_MANAGER_02,
-            CLK_MANAGER_03,
-            CLK_MANAGER_04,
-            CLK_MANAGER_05,
-            CLK_MANAGER_06,
-            CLK_MANAGER_07,
-            CLK_MANAGER_08,
-            SDP_IN,
-            SDP_OUT,
-            SYSTEM_0B,
-            SYSTEM_0C,
-            SYSTEM_0D,
-            SYSTEM_0E,
-            SYSTEM_0F,
-            SYSTEM_10,
-            SYSTEM_11,
-            SYSTEM_12,
-            SYSTEM_13,
-            SYSTEM_14,
-            ADC_15,
-            ADC_16,
-            ADC_17,
-            ADC_18,
-            ADC_19,
-            ADC_1A,
-            ADC_1B,
-            ADC_1C,
-            ADC_EQ_1D,
-            ADC_EQ_1E,
-            ADC_EQ_1F,
-            ADC_EQ_20,
-            ADC_EQ_21,
-            ADC_EQ_22,
-            ADC_EQ_23,
-            ADC_EQ_24,
-            ADC_EQ_25,
-            ADC_EQ_26,
-            ADC_EQ_27,
-            ADC_EQ_28,
-            ADC_EQ_29,
-            ADC_EQ_2A,
-            ADC_EQ_2B,
-            ADC_EQ_2C,
-            ADC_EQ_2D,
-            ADC_EQ_2E,
-            ADC_EQ_2F,
-            ADC_EQ_30,
-            DAC_31,
-            DAC_32,
-            DAC_33,
-            DAC_34,
-            DAC_35,
-            DAC_36,
-            DAC_37,
-            DAC_EQ_38,
-            DAC_EQ_39,
-            DAC_EQ_3A,
-            DAC_EQ_3B,
-            DAC_EQ_3C,
-            DAC_EQ_3D,
-            DAC_EQ_3E,
-            DAC_EQ_3F,
-            DAC_EQ_40,
-            DAC_EQ_41,
-            DAC_EQ_42,
-            DAC_EQ_43,
-            GPIO_44,
-            GP_45,
-        ];
-
         match addr {
-            0x00..=0x45 => Some(LOW[addr as usize]),
-            0xFD => Some(CHIP_ID1),
-            0xFE => Some(CHIP_ID2),
-            0xFF => Some(CHIP_VER),
+            0x00..=0x45 => Some(Self::LOW[addr as usize]),
+            0xFD => Some(Self::CHIP_ID1),
+            0xFE => Some(Self::CHIP_ID2),
+            0xFF => Some(Self::CHIP_VER),
             _ => None,
         }
     }
 
     /// Whether the register is read-only (the chip ID registers).
+    #[must_use]
     pub const fn is_read_only(&self) -> bool {
         matches!(self, Self::CHIP_ID1 | Self::CHIP_ID2 | Self::CHIP_VER)
     }
 
     /// The register value after power-on, as documented in the datasheet.
+    #[must_use]
     pub const fn default_value(&self) -> u8 {
-        use RegisterAddress::*;
-
         match self {
-            RESET => 0x1F,
-            CLK_MANAGER_03 | CLK_MANAGER_04 => 0x10,
-            CLK_MANAGER_06 => 0x03,
-            CLK_MANAGER_08 => 0xFF,
-            SYSTEM_0C => 0x20,
-            SYSTEM_0D => 0xFC,
-            SYSTEM_0E => 0x6A,
-            SYSTEM_10 => 0x13,
-            SYSTEM_11 => 0x7C,
-            SYSTEM_12 => 0x02,
-            SYSTEM_13 => 0x40,
-            SYSTEM_14 => 0x10,
-            ADC_16 => 0x04,
-            ADC_1B => 0x0C,
-            ADC_1C => 0x4C,
-            DAC_37 => 0x08,
-            CHIP_ID1 => crate::ES8311_CHIP_ID1,
-            CHIP_ID2 => crate::ES8311_CHIP_ID2,
+            Self::RESET => 0x1F,
+            Self::CLK_MANAGER_03 | Self::CLK_MANAGER_04 | Self::SYSTEM_14 => 0x10,
+            Self::CLK_MANAGER_06 => 0x03,
+            Self::CLK_MANAGER_08 => 0xFF,
+            Self::SYSTEM_0C => 0x20,
+            Self::SYSTEM_0D => 0xFC,
+            Self::SYSTEM_0E => 0x6A,
+            Self::SYSTEM_10 => 0x13,
+            Self::SYSTEM_11 => 0x7C,
+            Self::SYSTEM_12 => 0x02,
+            Self::SYSTEM_13 => 0x40,
+            Self::ADC_16 => 0x04,
+            Self::ADC_1B => 0x0C,
+            Self::ADC_1C => 0x4C,
+            Self::DAC_37 => 0x08,
+            Self::CHIP_ID1 => crate::ES8311_CHIP_ID1,
+            Self::CHIP_ID2 => crate::ES8311_CHIP_ID2,
             _ => 0x00,
         }
     }
@@ -312,49 +328,7 @@ impl From<RegisterAddress> for u8 {
     }
 }
 
-/// Declares a register whose eight bits form a single value.
-macro_rules! value_register {
-    ($(#[$meta:meta])* $type:ident, $addr:ident, $access:ident, $writable:ident) => {
-        value_register!($(#[$meta])* $type, $addr, $access, $writable, 0);
-    };
-
-    ($(#[$meta:meta])* $type:ident, $addr:ident, $access:ident, $writable:ident, $default:expr) => {
-        $(#[$meta])*
-        #[bitfield(u8, order = Msb)]
-        #[derive(PartialEq, Eq)]
-        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-        pub struct $type {
-            /// The register value.
-            #[bits(8, access = $access, default = $default)]
-            pub value: u8,
-        }
-
-        $writable!($type, RegisterAddress::$addr);
-    };
-}
-
-/// Declares a register holding the 6 most significant bits `[29:24]` of an equalizer
-/// coefficient.
-macro_rules! eq_top_register {
-    ($(#[$meta:meta])* $type:ident, $addr:ident) => {
-        $(#[$meta])*
-        #[bitfield(u8, order = Msb)]
-        #[derive(PartialEq, Eq)]
-        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-        pub struct $type {
-            #[bits(2)]
-            __: u8,
-
-            /// Coefficient bits `[29:24]`.
-            #[bits(6, access = RW)]
-            pub value: u8,
-        }
-
-        writable_register!($type, RegisterAddress::$addr);
-    };
-}
-
-/// [`RESET`](RegisterAddress::RESET) (00h)
+/// [`RESET`](RegisterAddress::RESET) (`00h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -394,7 +368,7 @@ pub struct Reset {
 
 writable_register!(Reset, RegisterAddress::RESET);
 
-/// [`CLK_MANAGER_01`](RegisterAddress::CLK_MANAGER_01) (01h)
+/// [`CLK_MANAGER_01`](RegisterAddress::CLK_MANAGER_01) (`01h`)
 ///
 /// The datasheet marks `anaclkadc_on` and `anaclkdac_on` as on by default, but gives the
 /// register default as `0000 0000`. This map follows the register default.
@@ -437,7 +411,7 @@ pub struct ClockSwitch {
 
 writable_register!(ClockSwitch, RegisterAddress::CLK_MANAGER_01);
 
-/// [`CLK_MANAGER_02`](RegisterAddress::CLK_MANAGER_02) (02h)
+/// [`CLK_MANAGER_02`](RegisterAddress::CLK_MANAGER_02) (`02h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -461,7 +435,7 @@ pub struct ClockPrescaler {
 
 writable_register!(ClockPrescaler, RegisterAddress::CLK_MANAGER_02);
 
-/// [`CLK_MANAGER_03`](RegisterAddress::CLK_MANAGER_03) (03h)
+/// [`CLK_MANAGER_03`](RegisterAddress::CLK_MANAGER_03) (`03h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -481,7 +455,7 @@ pub struct AdcOversampling {
 
 writable_register!(AdcOversampling, RegisterAddress::CLK_MANAGER_03);
 
-/// [`CLK_MANAGER_04`](RegisterAddress::CLK_MANAGER_04) (04h)
+/// [`CLK_MANAGER_04`](RegisterAddress::CLK_MANAGER_04) (`04h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -497,7 +471,7 @@ pub struct DacOversampling {
 
 writable_register!(DacOversampling, RegisterAddress::CLK_MANAGER_04);
 
-/// [`CLK_MANAGER_05`](RegisterAddress::CLK_MANAGER_05) (05h)
+/// [`CLK_MANAGER_05`](RegisterAddress::CLK_MANAGER_05) (`05h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -513,7 +487,7 @@ pub struct ClockDivider {
 
 writable_register!(ClockDivider, RegisterAddress::CLK_MANAGER_05);
 
-/// [`CLK_MANAGER_06`](RegisterAddress::CLK_MANAGER_06) (06h)
+/// [`CLK_MANAGER_06`](RegisterAddress::CLK_MANAGER_06) (`06h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -538,7 +512,7 @@ pub struct BclkDivider {
 
 writable_register!(BclkDivider, RegisterAddress::CLK_MANAGER_06);
 
-/// [`CLK_MANAGER_07`](RegisterAddress::CLK_MANAGER_07) (07h)
+/// [`CLK_MANAGER_07`](RegisterAddress::CLK_MANAGER_07) (`07h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -561,12 +535,19 @@ pub struct LrckDividerHigh {
 
 writable_register!(LrckDividerHigh, RegisterAddress::CLK_MANAGER_07);
 
-value_register!(
-    /// [`CLK_MANAGER_08`](RegisterAddress::CLK_MANAGER_08) (08h)
-    ///
-    /// Master mode `LRCK` divider bits `[7:0]`. Default: `0xFF`.
-    LrckDividerLow, CLK_MANAGER_08, RW, writable_register, 0xFF
-);
+/// [`CLK_MANAGER_08`](RegisterAddress::CLK_MANAGER_08) (`08h`)
+///
+/// Master mode `LRCK` divider bits `[7:0]`. Default: `0xFF`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct LrckDividerLow {
+    /// The register value.
+    #[bits(8, access = RW, default = 0xFF)]
+    pub value: u8,
+}
+
+writable_register!(LrckDividerLow, RegisterAddress::CLK_MANAGER_08);
 
 /// [`SDP_IN`](RegisterAddress::SDP_IN) (09h): the serial data input to the DAC.
 #[bitfield(u8, order = Msb)]
@@ -624,7 +605,7 @@ pub struct SdpOut {
 
 writable_register!(SdpOut, RegisterAddress::SDP_OUT);
 
-/// [`SYSTEM_0B`](RegisterAddress::SYSTEM_0B) (0Bh)
+/// [`SYSTEM_0B`](RegisterAddress::SYSTEM_0B) (`0Bh`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -640,7 +621,7 @@ pub struct PowerUpTiming1 {
 
 writable_register!(PowerUpTiming1, RegisterAddress::SYSTEM_0B);
 
-/// [`SYSTEM_0C`](RegisterAddress::SYSTEM_0C) (0Ch)
+/// [`SYSTEM_0C`](RegisterAddress::SYSTEM_0C) (`0Ch`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -805,7 +786,7 @@ pub struct Bias {
 
 writable_register!(Bias, RegisterAddress::SYSTEM_10);
 
-/// [`SYSTEM_11`](RegisterAddress::SYSTEM_11) (11h)
+/// [`SYSTEM_11`](RegisterAddress::SYSTEM_11) (`11h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -890,7 +871,7 @@ pub struct AdcInput {
 
 writable_register!(AdcInput, RegisterAddress::SYSTEM_14);
 
-/// [`ADC_15`](RegisterAddress::ADC_15) (15h)
+/// [`ADC_15`](RegisterAddress::ADC_15) (`15h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -911,7 +892,7 @@ pub struct AdcRamp {
 
 writable_register!(AdcRamp, RegisterAddress::ADC_15);
 
-/// [`ADC_16`](RegisterAddress::ADC_16) (16h)
+/// [`ADC_16`](RegisterAddress::ADC_16) (`16h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -939,15 +920,22 @@ pub struct AdcScale {
 
 writable_register!(AdcScale, RegisterAddress::ADC_16);
 
-value_register!(
-    /// [`ADC_17`](RegisterAddress::ADC_17) (17h)
-    ///
-    /// ADC volume in 0.5 dB steps: `0x00` for -95.5 dB (default), `0xBF` for 0 dB, `0xFF`
-    /// for +32 dB. With the ALC enabled, this is the maximum gain.
-    AdcVolume, ADC_17, RW, writable_register
-);
+/// [`ADC_17`](RegisterAddress::ADC_17) (`17h`)
+///
+/// ADC volume in 0.5 dB steps: `0x00` for -95.5 dB (default), `0xBF` for 0 dB, `0xFF`
+/// for +32 dB. With the ALC enabled, this is the maximum gain.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcVolume {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
 
-/// [`ADC_18`](RegisterAddress::ADC_18) (18h)
+writable_register!(AdcVolume, RegisterAddress::ADC_17);
+
+/// [`ADC_18`](RegisterAddress::ADC_18) (`18h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -970,7 +958,7 @@ pub struct AlcControl {
 
 writable_register!(AlcControl, RegisterAddress::ADC_18);
 
-/// [`ADC_19`](RegisterAddress::ADC_19) (19h)
+/// [`ADC_19`](RegisterAddress::ADC_19) (`19h`)
 ///
 /// Levels 0 to 15 map to -30.1, -24.1, -20.6, -18.1, -16.1, -14.5, -13.2, -12.0, -11.0,
 /// -10.1, -9.3, -8.5, -7.8, -7.2, -6.6 and -6.0 dB.
@@ -989,7 +977,7 @@ pub struct AlcLevel {
 
 writable_register!(AlcLevel, RegisterAddress::ADC_19);
 
-/// [`ADC_1A`](RegisterAddress::ADC_1A) (1Ah)
+/// [`ADC_1A`](RegisterAddress::ADC_1A) (`1Ah`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -1006,7 +994,7 @@ pub struct AdcAutomute {
 
 writable_register!(AdcAutomute, RegisterAddress::ADC_1A);
 
-/// [`ADC_1B`](RegisterAddress::ADC_1B) (1Bh)
+/// [`ADC_1B`](RegisterAddress::ADC_1B) (`1Bh`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -1022,7 +1010,7 @@ pub struct AdcHpf1 {
 
 writable_register!(AdcHpf1, RegisterAddress::ADC_1B);
 
-/// [`ADC_1C`](RegisterAddress::ADC_1C) (1Ch)
+/// [`ADC_1C`](RegisterAddress::ADC_1C) (`1Ch`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -1045,94 +1033,237 @@ pub struct AdcHpf2 {
 
 writable_register!(AdcHpf2, RegisterAddress::ADC_1C);
 
-eq_top_register!(
-    /// [`ADC_EQ_1D`](RegisterAddress::ADC_EQ_1D) (1Dh): ADC equalizer `B0[29:24]`.
-    AdcEqB0Byte3, ADC_EQ_1D
-);
-value_register!(
-    /// [`ADC_EQ_1E`](RegisterAddress::ADC_EQ_1E) (1Eh): ADC equalizer `B0[23:16]`.
-    AdcEqB0Byte2, ADC_EQ_1E, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_1F`](RegisterAddress::ADC_EQ_1F) (1Fh): ADC equalizer `B0[15:8]`.
-    AdcEqB0Byte1, ADC_EQ_1F, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_20`](RegisterAddress::ADC_EQ_20) (20h): ADC equalizer `B0[7:0]`.
-    AdcEqB0Byte0, ADC_EQ_20, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_21`](RegisterAddress::ADC_EQ_21) (21h): ADC equalizer `A1[29:24]`.
-    ///
-    /// The datasheet lists bits `[7:0]` for this register.
-    AdcEqA1Byte3, ADC_EQ_21, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_22`](RegisterAddress::ADC_EQ_22) (22h): ADC equalizer `A1[23:16]`.
-    AdcEqA1Byte2, ADC_EQ_22, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_23`](RegisterAddress::ADC_EQ_23) (23h): ADC equalizer `A1[15:8]`.
-    AdcEqA1Byte1, ADC_EQ_23, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_24`](RegisterAddress::ADC_EQ_24) (24h): ADC equalizer `A1[7:0]`.
-    AdcEqA1Byte0, ADC_EQ_24, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_25`](RegisterAddress::ADC_EQ_25) (25h): ADC equalizer `A2[29:24]`.
-    ///
-    /// The datasheet lists bits `[7:0]` for this register.
-    AdcEqA2Byte3, ADC_EQ_25, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_26`](RegisterAddress::ADC_EQ_26) (26h): ADC equalizer `A2[23:16]`.
-    AdcEqA2Byte2, ADC_EQ_26, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_27`](RegisterAddress::ADC_EQ_27) (27h): ADC equalizer `A2[15:8]`.
-    AdcEqA2Byte1, ADC_EQ_27, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_28`](RegisterAddress::ADC_EQ_28) (28h): ADC equalizer `A2[7:0]`.
-    AdcEqA2Byte0, ADC_EQ_28, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_29`](RegisterAddress::ADC_EQ_29) (29h): ADC equalizer `B1[29:24]`.
-    ///
-    /// The datasheet lists bits `[7:0]` for this register.
-    AdcEqB1Byte3, ADC_EQ_29, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_2A`](RegisterAddress::ADC_EQ_2A) (2Ah): ADC equalizer `B1[23:16]`.
-    AdcEqB1Byte2, ADC_EQ_2A, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_2B`](RegisterAddress::ADC_EQ_2B) (2Bh): ADC equalizer `B1[15:8]`.
-    AdcEqB1Byte1, ADC_EQ_2B, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_2C`](RegisterAddress::ADC_EQ_2C) (2Ch): ADC equalizer `B1[7:0]`.
-    AdcEqB1Byte0, ADC_EQ_2C, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_2D`](RegisterAddress::ADC_EQ_2D) (2Dh): ADC equalizer `B2[29:24]`.
-    ///
-    /// The datasheet lists bits `[7:0]` for this register.
-    AdcEqB2Byte3, ADC_EQ_2D, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_2E`](RegisterAddress::ADC_EQ_2E) (2Eh): ADC equalizer `B2[23:16]`.
-    AdcEqB2Byte2, ADC_EQ_2E, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_2F`](RegisterAddress::ADC_EQ_2F) (2Fh): ADC equalizer `B2[15:8]`.
-    AdcEqB2Byte1, ADC_EQ_2F, RW, writable_register
-);
-value_register!(
-    /// [`ADC_EQ_30`](RegisterAddress::ADC_EQ_30) (30h): ADC equalizer `B2[7:0]`.
-    AdcEqB2Byte0, ADC_EQ_30, RW, writable_register
-);
+/// [`ADC_EQ_1D`](RegisterAddress::ADC_EQ_1D) (1Dh): ADC equalizer `B0[29:24]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB0Byte3 {
+    #[bits(2)]
+    __: u8,
+
+    /// Coefficient bits `[29:24]`.
+    #[bits(6, access = RW)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB0Byte3, RegisterAddress::ADC_EQ_1D);
+/// [`ADC_EQ_1E`](RegisterAddress::ADC_EQ_1E) (1Eh): ADC equalizer `B0[23:16]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB0Byte2 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB0Byte2, RegisterAddress::ADC_EQ_1E);
+/// [`ADC_EQ_1F`](RegisterAddress::ADC_EQ_1F) (1Fh): ADC equalizer `B0[15:8]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB0Byte1 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB0Byte1, RegisterAddress::ADC_EQ_1F);
+/// [`ADC_EQ_20`](RegisterAddress::ADC_EQ_20) (20h): ADC equalizer `B0[7:0]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB0Byte0 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB0Byte0, RegisterAddress::ADC_EQ_20);
+/// [`ADC_EQ_21`](RegisterAddress::ADC_EQ_21) (21h): ADC equalizer `A1[29:24]`.
+///
+/// The datasheet lists bits `[7:0]` for this register.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqA1Byte3 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqA1Byte3, RegisterAddress::ADC_EQ_21);
+/// [`ADC_EQ_22`](RegisterAddress::ADC_EQ_22) (22h): ADC equalizer `A1[23:16]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqA1Byte2 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqA1Byte2, RegisterAddress::ADC_EQ_22);
+/// [`ADC_EQ_23`](RegisterAddress::ADC_EQ_23) (23h): ADC equalizer `A1[15:8]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqA1Byte1 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqA1Byte1, RegisterAddress::ADC_EQ_23);
+/// [`ADC_EQ_24`](RegisterAddress::ADC_EQ_24) (24h): ADC equalizer `A1[7:0]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqA1Byte0 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqA1Byte0, RegisterAddress::ADC_EQ_24);
+/// [`ADC_EQ_25`](RegisterAddress::ADC_EQ_25) (25h): ADC equalizer `A2[29:24]`.
+///
+/// The datasheet lists bits `[7:0]` for this register.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqA2Byte3 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqA2Byte3, RegisterAddress::ADC_EQ_25);
+/// [`ADC_EQ_26`](RegisterAddress::ADC_EQ_26) (26h): ADC equalizer `A2[23:16]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqA2Byte2 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqA2Byte2, RegisterAddress::ADC_EQ_26);
+/// [`ADC_EQ_27`](RegisterAddress::ADC_EQ_27) (27h): ADC equalizer `A2[15:8]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqA2Byte1 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqA2Byte1, RegisterAddress::ADC_EQ_27);
+/// [`ADC_EQ_28`](RegisterAddress::ADC_EQ_28) (28h): ADC equalizer `A2[7:0]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqA2Byte0 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqA2Byte0, RegisterAddress::ADC_EQ_28);
+/// [`ADC_EQ_29`](RegisterAddress::ADC_EQ_29) (29h): ADC equalizer `B1[29:24]`.
+///
+/// The datasheet lists bits `[7:0]` for this register.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB1Byte3 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB1Byte3, RegisterAddress::ADC_EQ_29);
+/// [`ADC_EQ_2A`](RegisterAddress::ADC_EQ_2A) (2Ah): ADC equalizer `B1[23:16]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB1Byte2 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB1Byte2, RegisterAddress::ADC_EQ_2A);
+/// [`ADC_EQ_2B`](RegisterAddress::ADC_EQ_2B) (2Bh): ADC equalizer `B1[15:8]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB1Byte1 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB1Byte1, RegisterAddress::ADC_EQ_2B);
+/// [`ADC_EQ_2C`](RegisterAddress::ADC_EQ_2C) (2Ch): ADC equalizer `B1[7:0]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB1Byte0 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB1Byte0, RegisterAddress::ADC_EQ_2C);
+/// [`ADC_EQ_2D`](RegisterAddress::ADC_EQ_2D) (2Dh): ADC equalizer `B2[29:24]`.
+///
+/// The datasheet lists bits `[7:0]` for this register.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB2Byte3 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB2Byte3, RegisterAddress::ADC_EQ_2D);
+/// [`ADC_EQ_2E`](RegisterAddress::ADC_EQ_2E) (2Eh): ADC equalizer `B2[23:16]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB2Byte2 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB2Byte2, RegisterAddress::ADC_EQ_2E);
+/// [`ADC_EQ_2F`](RegisterAddress::ADC_EQ_2F) (2Fh): ADC equalizer `B2[15:8]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB2Byte1 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB2Byte1, RegisterAddress::ADC_EQ_2F);
+/// [`ADC_EQ_30`](RegisterAddress::ADC_EQ_30) (30h): ADC equalizer `B2[7:0]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct AdcEqB2Byte0 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(AdcEqB2Byte0, RegisterAddress::ADC_EQ_30);
 
 /// [`DAC_31`](RegisterAddress::DAC_31) (31h): DAC mute and data control.
 #[bitfield(u8, order = Msb)]
@@ -1169,20 +1300,34 @@ pub struct DacControl {
 
 writable_register!(DacControl, RegisterAddress::DAC_31);
 
-value_register!(
-    /// [`DAC_32`](RegisterAddress::DAC_32) (32h)
-    ///
-    /// DAC volume in 0.5 dB steps: `0x00` for -95.5 dB (default), `0xBF` for 0 dB, `0xFF`
-    /// for +32 dB. With the DRC enabled, this is the maximum gain.
-    DacVolume, DAC_32, RW, writable_register
-);
+/// [`DAC_32`](RegisterAddress::DAC_32) (`32h`)
+///
+/// DAC volume in 0.5 dB steps: `0x00` for -95.5 dB (default), `0xBF` for 0 dB, `0xFF`
+/// for +32 dB. With the DRC enabled, this is the maximum gain.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacVolume {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`DAC_33`](RegisterAddress::DAC_33) (33h): DAC offset.
-    DacOffset, DAC_33, RW, writable_register
-);
+writable_register!(DacVolume, RegisterAddress::DAC_32);
 
-/// [`DAC_34`](RegisterAddress::DAC_34) (34h)
+/// [`DAC_33`](RegisterAddress::DAC_33) (33h): DAC offset.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacOffset {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacOffset, RegisterAddress::DAC_33);
+
+/// [`DAC_34`](RegisterAddress::DAC_34) (`34h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -1201,7 +1346,7 @@ pub struct DrcControl {
 
 writable_register!(DrcControl, RegisterAddress::DAC_34);
 
-/// [`DAC_35`](RegisterAddress::DAC_35) (35h)
+/// [`DAC_35`](RegisterAddress::DAC_35) (`35h`)
 ///
 /// Levels map to dB as in [`AlcLevel`].
 #[bitfield(u8, order = Msb)]
@@ -1219,14 +1364,21 @@ pub struct DrcLevel {
 
 writable_register!(DrcLevel, RegisterAddress::DAC_35);
 
-value_register!(
-    /// [`DAC_36`](RegisterAddress::DAC_36) (36h)
-    ///
-    /// Listed in the datasheet with default `0x00`, but without bit descriptions.
-    Dac36, DAC_36, RW, writable_register
-);
+/// [`DAC_36`](RegisterAddress::DAC_36) (`36h`)
+///
+/// Listed in the datasheet with default `0x00`, but without bit descriptions.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct Dac36 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
 
-/// [`DAC_37`](RegisterAddress::DAC_37) (37h)
+writable_register!(Dac36, RegisterAddress::DAC_36);
+
+/// [`DAC_37`](RegisterAddress::DAC_37) (`37h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -1247,58 +1399,145 @@ pub struct DacRamp {
 
 writable_register!(DacRamp, RegisterAddress::DAC_37);
 
-eq_top_register!(
-    /// [`DAC_EQ_38`](RegisterAddress::DAC_EQ_38) (38h): DAC equalizer `B0[29:24]`.
-    DacEqB0Byte3, DAC_EQ_38
-);
-value_register!(
-    /// [`DAC_EQ_39`](RegisterAddress::DAC_EQ_39) (39h): DAC equalizer `B0[23:16]`.
-    DacEqB0Byte2, DAC_EQ_39, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_3A`](RegisterAddress::DAC_EQ_3A) (3Ah): DAC equalizer `B0[15:8]`.
-    DacEqB0Byte1, DAC_EQ_3A, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_3B`](RegisterAddress::DAC_EQ_3B) (3Bh): DAC equalizer `B0[7:0]`.
-    DacEqB0Byte0, DAC_EQ_3B, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_3C`](RegisterAddress::DAC_EQ_3C) (3Ch): DAC equalizer `B1[29:24]`.
-    ///
-    /// The datasheet lists bits `[7:0]` for this register.
-    DacEqB1Byte3, DAC_EQ_3C, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_3D`](RegisterAddress::DAC_EQ_3D) (3Dh): DAC equalizer `B1[23:16]`.
-    DacEqB1Byte2, DAC_EQ_3D, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_3E`](RegisterAddress::DAC_EQ_3E) (3Eh): DAC equalizer `B1[15:8]`.
-    DacEqB1Byte1, DAC_EQ_3E, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_3F`](RegisterAddress::DAC_EQ_3F) (3Fh): DAC equalizer `B1[7:0]`.
-    DacEqB1Byte0, DAC_EQ_3F, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_40`](RegisterAddress::DAC_EQ_40) (40h): DAC equalizer `A1[29:24]`.
-    ///
-    /// The datasheet lists bits `[7:0]` for this register.
-    DacEqA1Byte3, DAC_EQ_40, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_41`](RegisterAddress::DAC_EQ_41) (41h): DAC equalizer `A1[23:16]`.
-    DacEqA1Byte2, DAC_EQ_41, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_42`](RegisterAddress::DAC_EQ_42) (42h): DAC equalizer `A1[15:8]`.
-    DacEqA1Byte1, DAC_EQ_42, RW, writable_register
-);
-value_register!(
-    /// [`DAC_EQ_43`](RegisterAddress::DAC_EQ_43) (43h): DAC equalizer `A1[7:0]`.
-    DacEqA1Byte0, DAC_EQ_43, RW, writable_register
-);
+/// [`DAC_EQ_38`](RegisterAddress::DAC_EQ_38) (38h): DAC equalizer `B0[29:24]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqB0Byte3 {
+    #[bits(2)]
+    __: u8,
+
+    /// Coefficient bits `[29:24]`.
+    #[bits(6, access = RW)]
+    pub value: u8,
+}
+
+writable_register!(DacEqB0Byte3, RegisterAddress::DAC_EQ_38);
+/// [`DAC_EQ_39`](RegisterAddress::DAC_EQ_39) (39h): DAC equalizer `B0[23:16]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqB0Byte2 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqB0Byte2, RegisterAddress::DAC_EQ_39);
+/// [`DAC_EQ_3A`](RegisterAddress::DAC_EQ_3A) (3Ah): DAC equalizer `B0[15:8]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqB0Byte1 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqB0Byte1, RegisterAddress::DAC_EQ_3A);
+/// [`DAC_EQ_3B`](RegisterAddress::DAC_EQ_3B) (3Bh): DAC equalizer `B0[7:0]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqB0Byte0 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqB0Byte0, RegisterAddress::DAC_EQ_3B);
+/// [`DAC_EQ_3C`](RegisterAddress::DAC_EQ_3C) (3Ch): DAC equalizer `B1[29:24]`.
+///
+/// The datasheet lists bits `[7:0]` for this register.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqB1Byte3 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqB1Byte3, RegisterAddress::DAC_EQ_3C);
+/// [`DAC_EQ_3D`](RegisterAddress::DAC_EQ_3D) (3Dh): DAC equalizer `B1[23:16]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqB1Byte2 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqB1Byte2, RegisterAddress::DAC_EQ_3D);
+/// [`DAC_EQ_3E`](RegisterAddress::DAC_EQ_3E) (3Eh): DAC equalizer `B1[15:8]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqB1Byte1 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqB1Byte1, RegisterAddress::DAC_EQ_3E);
+/// [`DAC_EQ_3F`](RegisterAddress::DAC_EQ_3F) (3Fh): DAC equalizer `B1[7:0]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqB1Byte0 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqB1Byte0, RegisterAddress::DAC_EQ_3F);
+/// [`DAC_EQ_40`](RegisterAddress::DAC_EQ_40) (40h): DAC equalizer `A1[29:24]`.
+///
+/// The datasheet lists bits `[7:0]` for this register.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqA1Byte3 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqA1Byte3, RegisterAddress::DAC_EQ_40);
+/// [`DAC_EQ_41`](RegisterAddress::DAC_EQ_41) (41h): DAC equalizer `A1[23:16]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqA1Byte2 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqA1Byte2, RegisterAddress::DAC_EQ_41);
+/// [`DAC_EQ_42`](RegisterAddress::DAC_EQ_42) (42h): DAC equalizer `A1[15:8]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqA1Byte1 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqA1Byte1, RegisterAddress::DAC_EQ_42);
+/// [`DAC_EQ_43`](RegisterAddress::DAC_EQ_43) (43h): DAC equalizer `A1[7:0]`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct DacEqA1Byte0 {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DacEqA1Byte0, RegisterAddress::DAC_EQ_43);
 
 /// [`GPIO_44`](RegisterAddress::GPIO_44) (44h): data routing.
 #[bitfield(u8, order = Msb)]
@@ -1325,7 +1564,7 @@ pub struct GpioControl {
 
 writable_register!(GpioControl, RegisterAddress::GPIO_44);
 
-/// [`GP_45`](RegisterAddress::GP_45) (45h)
+/// [`GP_45`](RegisterAddress::GP_45) (`45h`)
 #[bitfield(u8, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -1353,26 +1592,47 @@ pub struct GpControl {
 
 writable_register!(GpControl, RegisterAddress::GP_45);
 
-value_register!(
-    /// [`CHIP_ID1`](RegisterAddress::CHIP_ID1) (FDh)
-    ///
-    /// Chip ID, `0x83`. See [`ES8311_CHIP_ID1`](crate::ES8311_CHIP_ID1).
-    ChipId1, CHIP_ID1, RO, readable_register, crate::ES8311_CHIP_ID1
-);
+/// [`CHIP_ID1`](RegisterAddress::CHIP_ID1) (`FDh`)
+///
+/// Chip ID, `0x83`. See [`ES8311_CHIP_ID1`](crate::ES8311_CHIP_ID1).
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct ChipId1 {
+    /// The register value.
+    #[bits(8, access = RO, default = crate::ES8311_CHIP_ID1)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`CHIP_ID2`](RegisterAddress::CHIP_ID2) (FEh)
-    ///
-    /// Chip ID, `0x11`. See [`ES8311_CHIP_ID2`](crate::ES8311_CHIP_ID2).
-    ChipId2, CHIP_ID2, RO, readable_register, crate::ES8311_CHIP_ID2
-);
+readable_register!(ChipId1, RegisterAddress::CHIP_ID1);
 
-value_register!(
-    /// [`CHIP_VER`](RegisterAddress::CHIP_VER) (FFh)
-    ///
-    /// Chip version, `0x00`.
-    ChipVersion, CHIP_VER, RO, readable_register
-);
+/// [`CHIP_ID2`](RegisterAddress::CHIP_ID2) (`FEh`)
+///
+/// Chip ID, `0x11`. See [`ES8311_CHIP_ID2`](crate::ES8311_CHIP_ID2).
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct ChipId2 {
+    /// The register value.
+    #[bits(8, access = RO, default = crate::ES8311_CHIP_ID2)]
+    pub value: u8,
+}
+
+readable_register!(ChipId2, RegisterAddress::CHIP_ID2);
+
+/// [`CHIP_VER`](RegisterAddress::CHIP_VER) (`FFh`)
+///
+/// Chip version, `0x00`.
+#[bitfield(u8, order = Msb)]
+#[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+pub struct ChipVersion {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
+
+readable_register!(ChipVersion, RegisterAddress::CHIP_VER);
 
 #[cfg(test)]
 mod tests {

@@ -12,7 +12,7 @@ drive I²S, so it makes no sound.
 | GND      | CE (address `0x18`) |
 
 The volume limit `0xA9` is the one used on the Kode Dot (ESP32-P4, NS4150B amplifier);
-see the [workspace README](../../README.md#board-kode-dot) for its pins.
+see the [workspace README](https://github.com/sunsided/es8311/blob/main/README.md#board-kode-dot) for its pins.
 
 ## Run in Wokwi
 

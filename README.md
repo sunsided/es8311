@@ -1,6 +1,6 @@
 # Everest Semiconductor ES8311 Audio Codec
 
-[![Build Status](https://github.com/sunsided/es8311/workflows/Rust/badge.svg)](https://github.com/sunsided/es8311/actions)
+[![Build Status](https://github.com/sunsided/es8311/actions/workflows/ci.yml/badge.svg)](https://github.com/sunsided/es8311/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/sunsided/es8311/graph/badge.svg)](https://codecov.io/gh/sunsided/es8311)
 
 > Platform-agnostic Rust support for the Everest Semiconductor ES8311 low-power mono audio
@@ -11,9 +11,9 @@
 
 | Crate                                  | Description                                                    |
 |----------------------------------------|----------------------------------------------------------------|
-| [`es8311-registers`](es8311-registers) | A typed map of the ES8311's I²C registers.                     |
-| [`es8311-ng`](es8311-ng)               | An `embedded-hal` 1.0 driver (blocking and async).             |
-| [`es8311-sim`](es8311-sim)             | A register-level behavioral model for tests and emulation.     |
+| [`es8311-registers`](https://github.com/sunsided/es8311/tree/main/es8311-registers) | A typed map of the ES8311's I²C registers.                     |
+| [`es8311-ng`](https://github.com/sunsided/es8311/tree/main/es8311-ng)               | An `embedded-hal` 1.0 driver (blocking and async).             |
+| [`es8311-sim`](https://github.com/sunsided/es8311/tree/main/es8311-sim)             | A register-level behavioral model for tests and emulation.     |
 
 The crates.io name `es8311` belongs to another project; the driver is published as
 `es8311-ng` and imported as `es8311_ng`.
@@ -85,7 +85,7 @@ latest release version written without the tag's `v` (`@v0.1.0` fails to load):
 This works on [wokwi.com](https://wokwi.com), in the Wokwi VS Code extension and with
 `wokwi-cli`; nothing needs to be built.
 
-For a browser demo, [`examples/arduino-esp32c3`](examples/arduino-esp32c3/README.md) has an
+For a browser demo, [`examples/arduino-esp32c3`](https://github.com/sunsided/es8311/blob/main/examples/arduino-esp32c3/README.md) has an
 Arduino sketch and `diagram.json` to paste into a new wokwi.com project.
 
 ### Run the example locally
@@ -97,27 +97,21 @@ Needs [`wokwi-cli`](https://docs.wokwi.com/wokwi-ci/cli-installation) and a
 task wokwi:test
 ```
 
-[`sim/wokwi-chip`](sim/wokwi-chip/README.md) describes building the chip and its pins;
-[`examples/esp32c3`](examples/esp32c3/README.md) the wiring and the scenario.
+[`sim/wokwi-chip`](https://github.com/sunsided/es8311/blob/main/sim/wokwi-chip/README.md) describes building the chip and its pins;
+[`examples/esp32c3`](https://github.com/sunsided/es8311/blob/main/examples/esp32c3/README.md) the wiring and the scenario.
 
 ## Releasing
 
-Both crates share one version. From `main`, with the changes listed under
-`## [Unreleased]` in each crate's `CHANGELOG.md`:
-
-```sh
-cargo release <patch|minor|major>            # dry run
-cargo release <patch|minor|major> --execute
-```
-
-This commits `Release X.Y.Z` and pushes the tag `vX.Y.Z`. The tag runs the release workflow,
-which publishes `es8311-registers` and `es8311-ng` to crates.io via
+[release-plz](https://release-plz.dev/) does the releases (see
+[CONTRIBUTING.md](https://github.com/sunsided/es8311/blob/main/CONTRIBUTING.md)). Each merge to
+`main` updates a release PR. Merging it tags the changed crates (`es8311-registers-vX.Y.Z`,
+`vX.Y.Z` for `es8311-ng`) and creates the GitHub Releases. Each tag runs the publish workflow, which
+publishes the crate to crates.io via
 [trusted publishing](https://crates.io/docs/trusted-publishing) (no API token in the
-repository) and then creates a GitHub Release named `X.Y.Z` with the changelog sections
-as notes.
+repository).
 
-Each GitHub Release carries the packaged `.crate` files and the Wokwi chip as `chip.zip`,
-all with [build provenance attestations](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations):
+The GitHub Release of `es8311-ng` also carries the Wokwi chip as `chip.zip`, with a
+[build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations):
 
 ```sh
 gh attestation verify chip.zip -R sunsided/es8311
@@ -133,9 +127,9 @@ Copyright © 2026 Markus Mayer
 
 Triple licensed under your choice of either of:
 
-- European Union Public Licence, Version 1.2, ([LICENSE-EUPL](LICENSE-EUPL)
+- European Union Public Licence, Version 1.2, ([LICENSE-EUPL](https://github.com/sunsided/es8311/blob/main/LICENSE-EUPL)
   or https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12)
-- Apache License, Version 2.0, ([LICENSE-APACHE](LICENSE-APACHE) or http://www.apache.org/licenses/LICENSE-2.0)
-- MIT license ([LICENSE-MIT](LICENSE-MIT) or http://opensource.org/licenses/MIT)
+- Apache License, Version 2.0, ([LICENSE-APACHE](https://github.com/sunsided/es8311/blob/main/LICENSE-APACHE) or http://www.apache.org/licenses/LICENSE-2.0)
+- MIT license ([LICENSE-MIT](https://github.com/sunsided/es8311/blob/main/LICENSE-MIT) or http://opensource.org/licenses/MIT)
 
 [cc]: https://contributor-covenant.org
