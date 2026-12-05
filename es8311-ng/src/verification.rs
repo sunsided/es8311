@@ -10,7 +10,11 @@ use embedded_hal::i2c::{ErrorKind, ErrorType, I2c, Operation};
 use es8311_registers::RegisterAddress;
 
 /// A bus that answers every read with free bytes and may fail any transfer.
-struct ModelI2c;
+#[derive(Default)]
+struct ModelI2c {
+    /// The register address and value of the last successful register write.
+    last_write: Option<(u8, u8)>,
+}
 
 impl ErrorType for ModelI2c {
     type Error = ErrorKind;
@@ -27,10 +31,14 @@ impl I2c for ModelI2c {
         }
 
         for operation in operations {
-            if let Operation::Read(buffer) = operation {
-                for byte in buffer.iter_mut() {
-                    *byte = kani::any();
+            match operation {
+                Operation::Read(buffer) => {
+                    for byte in buffer.iter_mut() {
+                        *byte = kani::any();
+                    }
                 }
+                Operation::Write([address, value]) => self.last_write = Some((*address, *value)),
+                Operation::Write(_) => {}
             }
         }
 
@@ -51,19 +59,26 @@ impl DelayNs for NoDelay {
 #[kani::unwind(70)]
 fn init_never_panics() {
     let config = Config::new(kani::any()).with_mclk(kani::any());
-    let mut codec = Es8311::new(ModelI2c);
+    let mut codec = Es8311::new(ModelI2c::default());
 
     if let Err(Error::UnknownChip(id)) = codec.init(&mut NoDelay, &config) {
         assert_ne!(id, ES8311_CHIP_ID);
     }
 }
 
-/// `set_volume` never panics on any device answer, for any limit.
+/// For any limit, volume and device answer, a successful `set_volume` writes the DAC volume
+/// register with a value at or below the limit.
 #[kani::proof]
-fn set_volume_never_panics() {
-    let mut codec = Es8311::new(ModelI2c);
-    let _ = codec.set_max_volume(kani::any());
-    let _ = codec.set_volume(kani::any());
+fn set_volume_respects_the_limit() {
+    let limit: u8 = kani::any();
+    let mut codec = Es8311::new(ModelI2c::default());
+    let _ = codec.set_max_volume(limit);
+
+    if codec.set_volume(kani::any()).is_ok() {
+        let (address, value) = codec.release().last_write.expect("set_volume writes");
+        assert_eq!(address, RegisterAddress::DAC_32.addr());
+        assert!(value <= limit);
+    }
 }
 
 /// The address lookup finds exactly the registers whose address it was given.
