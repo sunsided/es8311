@@ -85,6 +85,10 @@ pub struct Config {
 
 impl Config {
     /// I²S with 16-bit words at the specified sample rate and MCLK = 256 × fs.
+    ///
+    /// `MCLK` saturates at `u32::MAX` for rates above 16 777 215 Hz. No clock table entry
+    /// has that frequency, so [`Es8311::init`] rejects such a configuration with
+    /// [`Error::UnsupportedClock`].
     #[must_use]
     pub const fn new(sample_rate_hz: u32) -> Self {
         Self {

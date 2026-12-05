@@ -166,6 +166,18 @@ fn unsupported_clock_fails_before_bus_access() {
 }
 
 #[test]
+fn saturated_mclk_is_unsupported() {
+    let model = RefCell::new(Es8311Model::new());
+    let mut codec = Es8311::new(FakeI2c::new(&model));
+    let config = Config::new(u32::MAX);
+    assert_eq!(config.mclk_hz, u32::MAX);
+    assert_eq!(
+        codec.init(&mut Delay::default(), &config),
+        Err(Error::UnsupportedClock)
+    );
+}
+
+#[test]
 fn other_clocks_and_formats() {
     let model = RefCell::new(Es8311Model::new());
     let mut codec = Es8311::new(FakeI2c::new(&model));
