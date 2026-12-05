@@ -5,6 +5,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2](https://github.com/sunsided/es8311/compare/es8311-registers-v0.1.1...es8311-registers-v0.1.2) - 2026-12-05
+
 ### Changed
 
 - [**breaking**] Updated `hardware-registers` to 0.5. Every register now implements
