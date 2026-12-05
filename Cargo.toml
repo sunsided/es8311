@@ -4,7 +4,7 @@ members = ["es8311-registers", "es8311-ng", "es8311-sim"]
 exclude = ["sim/wokwi-chip", "examples"]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.1.1"
 authors = ["Markus Mayer <widemeadows@gmail.com>"]
 license = "EUPL-1.2 OR MIT OR Apache-2.0"
 repository = "https://github.com/sunsided/es8311"
@@ -20,7 +20,7 @@ embassy-futures = "0.1.2"
 fake-bus = "0.1.0"
 proptest = "1.11.0"
 hardware-registers = { version = "0.5.0", default-features = false, features = ["i2c"] }
-es8311-registers = { version = "0.1.2", path = "es8311-registers" }
+es8311-registers = { version = "0.1.1", path = "es8311-registers" }
 es8311-sim = { path = "es8311-sim" }
 
 [workspace.lints.rust]

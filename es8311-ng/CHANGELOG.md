@@ -5,8 +5,6 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.1.2](https://github.com/sunsided/es8311/compare/v0.1.1...v0.1.2) - 2026-12-05
-
 ### Changed
 
 - [**breaking**] The re-exported `registers` module follows `es8311-registers`, which now
